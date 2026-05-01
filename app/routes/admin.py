@@ -57,26 +57,54 @@ def list_claims():
     
     return render_template('admin/claims.html', claims=claims, current_status=status)
 
+def generate_unique_voucher_code():
+    from app.models import Voucher
+    max_attempts = 10
+    for _ in range(max_attempts):
+        voucher_code = str(uuid.uuid4())[:8].upper()
+        existing = Voucher.query.filter_by(voucher_code=voucher_code).first()
+        if not existing:
+            return voucher_code
+    import random
+    import string
+    return ''.join(random.choices(string.ascii_uppercase + string.digits, k=10))
+
 @admin.route('/claims/<int:id>/review', methods=['GET', 'POST'])
 @login_required
 @admin_required
 def review_claim(id):
+    from app.models import ClaimHistory
+    
     claim = Claim.query.get_or_404(id)
+    
+    if not claim.can_review():
+        flash(f'该认领申请状态为"{claim.get_status_display()}"，无法进行审核操作', 'warning')
+        return redirect(url_for('admin.list_claims'))
     
     if request.method == 'POST':
         action = request.form.get('action')
-        admin_remark = request.form.get('admin_remark')
+        admin_remark = request.form.get('admin_remark', '').strip()
+        old_status = claim.status
         
         if action == 'approve':
-            claim.status = 'approved'
-            claim.admin_remark = admin_remark
+            if not claim.can_approve():
+                flash('该认领申请当前状态不允许批准', 'danger')
+                return redirect(url_for('admin.review_claim', id=id))
             
-            voucher_code = str(uuid.uuid4())[:8].upper()
-            
+            item = None
             if claim.claim_type == 'lost':
-                item_title = claim.lost_item.title if claim.lost_item else '未知物品'
+                item = claim.lost_item
             else:
-                item_title = claim.found_item.title if claim.found_item else '未知物品'
+                item = claim.found_item
+            
+            if item and item.status == 'claimed':
+                flash('该物品已被其他认领申请批准，无法重复批准', 'danger')
+                return redirect(url_for('admin.review_claim', id=id))
+            
+            claim.approve(current_user.id, admin_remark)
+            
+            voucher_code = generate_unique_voucher_code()
+            item_title = item.title if item else '未知物品'
             
             voucher = Voucher(
                 voucher_code=voucher_code,
@@ -86,25 +114,100 @@ def review_claim(id):
                 item_title=item_title,
                 valid_until=datetime.utcnow() + timedelta(days=7)
             )
-            
             db.session.add(voucher)
             
-            if claim.claim_type == 'lost' and claim.lost_item:
-                claim.lost_item.status = 'claimed'
-            elif claim.claim_type == 'found' and claim.found_item:
-                claim.found_item.status = 'claimed'
+            if item:
+                item.status = 'claimed'
             
-            flash(f'认领已批准，领取凭证：{voucher_code}', 'success')
+            history = ClaimHistory(
+                claim_id=claim.id,
+                operator_id=current_user.id,
+                old_status=old_status,
+                new_status=Claim.STATUS_APPROVED,
+                action='批准认领申请',
+                remark=admin_remark or '无备注'
+            )
+            db.session.add(history)
+            
+            if claim.claim_type == 'lost':
+                other_claims = Claim.query.filter(
+                    Claim.lost_item_id == claim.lost_item_id,
+                    Claim.id != claim.id,
+                    Claim.status.in_([Claim.STATUS_PENDING, Claim.STATUS_REVIEWING, Claim.STATUS_NEED_INFO])
+                ).all()
+            else:
+                other_claims = Claim.query.filter(
+                    Claim.found_item_id == claim.found_item_id,
+                    Claim.id != claim.id,
+                    Claim.status.in_([Claim.STATUS_PENDING, Claim.STATUS_REVIEWING, Claim.STATUS_NEED_INFO])
+                ).all()
+            
+            for other_claim in other_claims:
+                other_old_status = other_claim.status
+                other_claim.supersede()
+                other_history = ClaimHistory(
+                    claim_id=other_claim.id,
+                    operator_id=current_user.id,
+                    old_status=other_old_status,
+                    new_status=Claim.STATUS_SUPERSEDED,
+                    action='自动失效',
+                    remark=f'因其他认领申请（ID: {claim.id}）被批准，此申请自动失效'
+                )
+                db.session.add(other_history)
+            
+            db.session.commit()
+            flash(f'认领已批准，领取凭证：{voucher_code}。其他相关申请已自动标记为失效。', 'success')
             
         elif action == 'reject':
-            claim.status = 'rejected'
-            claim.admin_remark = admin_remark
-            flash('认领已拒绝', 'info')
+            if not admin_remark:
+                flash('拒绝认领申请时必须填写拒绝原因', 'danger')
+                return redirect(url_for('admin.review_claim', id=id))
+            
+            if not claim.can_reject():
+                flash('该认领申请当前状态不允许拒绝', 'danger')
+                return redirect(url_for('admin.review_claim', id=id))
+            
+            claim.reject(current_user.id, admin_remark)
+            
+            history = ClaimHistory(
+                claim_id=claim.id,
+                operator_id=current_user.id,
+                old_status=old_status,
+                new_status=Claim.STATUS_REJECTED,
+                action='拒绝认领申请',
+                remark=admin_remark
+            )
+            db.session.add(history)
+            db.session.commit()
+            flash('认领已拒绝，原因已记录', 'info')
         
-        db.session.commit()
-        return redirect(url_for('admin.list_claims'))
+        elif action == 'request_info':
+            if not admin_remark:
+                flash('要求补充信息时必须填写说明', 'danger')
+                return redirect(url_for('admin.review_claim', id=id))
+            
+            if claim.status not in [Claim.STATUS_PENDING, Claim.STATUS_REVIEWING]:
+                flash('该认领申请当前状态不允许要求补充信息', 'danger')
+                return redirect(url_for('admin.review_claim', id=id))
+            
+            claim.request_more_info(current_user.id, admin_remark)
+            
+            history = ClaimHistory(
+                claim_id=claim.id,
+                operator_id=current_user.id,
+                old_status=old_status,
+                new_status=Claim.STATUS_NEED_INFO,
+                action='要求补充信息',
+                remark=admin_remark
+            )
+            db.session.add(history)
+            db.session.commit()
+            flash('已要求申请人补充信息', 'warning')
+        
+        return redirect(url_for('admin.review_claim', id=id))
     
-    return render_template('admin/review_claim.html', claim=claim)
+    claim_histories = claim.history.all()
+    return render_template('admin/review_claim.html', claim=claim, claim_histories=claim_histories)
 
 @admin.route('/matches')
 @login_required

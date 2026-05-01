@@ -19,11 +19,11 @@
                     </small>
                 </div>
                 
-                <form method="POST" action="{{ url_for('found.claim_found', id=found_item.id) }}">
+                <form method="POST" action="{{ url_for('found.claim_found', id=found_item.id) }}" id="claimForm">
                     <div class="mb-3">
-                        <label for="description" class="form-label">认领说明</label>
-                        <textarea class="form-control" id="description" name="description" rows="4" placeholder="请详细描述您能证明该物品属于您的特征信息（如：物品的特殊标记、购买时间、使用习惯等）"></textarea>
-                        <div class="form-text">请提供足够的信息以帮助管理员审核您的认领申请</div>
+                        <label for="description" class="form-label">认领说明 <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="description" name="description" rows="4" required placeholder="请详细描述您能证明该物品属于您的特征信息（如：物品的特殊标记、购买时间、使用习惯等）"></textarea>
+                        <div class="form-text"><strong class="text-danger">必填：</strong>请提供足够的信息以帮助管理员审核您的认领申请。信息越详细，审核越快通过。</div>
                     </div>
                     
                     <div class="alert alert-warning">

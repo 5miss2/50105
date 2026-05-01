@@ -140,10 +140,34 @@ def delete_found(id):
 @found.route('/<int:id>/claim', methods=['GET', 'POST'])
 @login_required
 def claim_found(id):
+    from app.models import ClaimHistory
+    
     found_item = FoundItem.query.get_or_404(id)
     
+    if found_item.user_id == current_user.id:
+        flash('您不能认领自己发布的招领物品', 'danger')
+        return redirect(url_for('found.view_found', id=id))
+    
+    if found_item.status == 'claimed':
+        flash('该物品已被认领', 'warning')
+        return redirect(url_for('found.view_found', id=id))
+    
+    existing_claim = Claim.query.filter(
+        Claim.found_item_id == id,
+        Claim.user_id == current_user.id,
+        Claim.status.in_([Claim.STATUS_PENDING, Claim.STATUS_REVIEWING, Claim.STATUS_NEED_INFO])
+    ).first()
+    
+    if existing_claim:
+        flash('您已提交过认领申请，当前状态：' + existing_claim.get_status_display(), 'warning')
+        return redirect(url_for('found.view_found', id=id))
+    
     if request.method == 'POST':
-        description = request.form.get('description')
+        description = request.form.get('description', '').strip()
+        
+        if not description:
+            flash('请填写认领说明，详细描述物品特征以帮助审核', 'danger')
+            return redirect(url_for('found.claim_found', id=id))
         
         claim = Claim(
             found_item_id=found_item.id,
@@ -153,9 +177,20 @@ def claim_found(id):
         )
         
         db.session.add(claim)
+        db.session.flush()
+        
+        history = ClaimHistory(
+            claim_id=claim.id,
+            operator_id=current_user.id,
+            old_status=None,
+            new_status=Claim.STATUS_PENDING,
+            action='提交认领申请',
+            remark=description
+        )
+        db.session.add(history)
         db.session.commit()
         
-        flash('认领申请已提交，请等待审核', 'success')
+        flash('认领申请已提交，请等待审核。系统会自动记录您的申请历史。', 'success')
         return redirect(url_for('found.view_found', id=id))
     
     return render_template('found/claim.html', found_item=found_item)
