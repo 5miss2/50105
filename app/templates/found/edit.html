@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}编辑招领信息 - 校园失物招领系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0">编辑招领信息</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('found.edit_found', id=found_item.id) }}" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">物品名称 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="title" name="title" required value="{{ found_item.title }}">
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="category" class="form-label">物品类别 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="category" name="category" required>
+                                {% for cat in categories %}
+                                    <option value="{{ cat }}" {{ 'selected' if found_item.category == cat else '' }}>{{ cat }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="found_time" class="form-label">捡到时间 <span class="text-danger">*</span></label>
+                            <input type="datetime-local" class="form-control" id="found_time" name="found_time" required value="{{ found_item.found_time.strftime('%Y-%m-%dT%H:%M') }}">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="found_location" class="form-label">捡到地点 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="found_location" name="found_location" required value="{{ found_item.found_location }}">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">详细描述 <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="description" name="description" rows="4" required>{{ found_item.description }}</textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="contact_info" class="form-label">联系方式 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="contact_info" name="contact_info" required value="{{ found_item.contact_info }}">
+                    </div>
+                    
+                    {% if found_item.image_path %}
+                        <div class="mb-3">
+                            <label class="form-label">当前图片</label>
+                            <div class="mb-2">
+                                <img src="{{ url_for('static', filename='images/' + found_item.image_path) }}" class="img-fluid rounded max-height-200" alt="当前图片">
+                            </div>
+                        </div>
+                    {% endif %}
+                    
+                    <div class="mb-3">
+                        <label for="image" class="form-label">更换图片</label>
+                        <input type="file" class="form-control" id="image" name="image" accept="image/*">
+                        <div class="form-text">支持 JPG、PNG、GIF 格式，留空则保持原有图片</div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('found.view_found', id=found_item.id) }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> 取消
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check"></i> 保存修改
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

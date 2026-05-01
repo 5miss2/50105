@@ -1,0 +1,248 @@
+{% extends 'base.html' %}
+
+{% block title %}个人中心 - 校园失物招领系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-3 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white text-center py-4">
+                <div class="avatar-circle bg-light text-primary d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 100px; height: 100px; border-radius: 50%; font-size: 2.5rem;">
+                    {{ current_user.username[0].upper() }}
+                </div>
+                <h5 class="mb-0">{{ current_user.username }}</h5>
+                <small class="text-light">
+                    {{ '管理员' if current_user.is_admin() else '普通用户' }}
+                </small>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('lost.new_lost') }}" class="btn btn-primary">
+                        <i class="bi bi-person-x"></i> 登记失物
+                    </a>
+                    <a href="{{ url_for('found.new_found') }}" class="btn btn-success">
+                        <i class="bi bi-person-plus"></i> 发布招领
+                    </a>
+                    <a href="{{ url_for('auth.profile') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-person"></i> 个人资料
+                    </a>
+                    <a href="{{ url_for('auth.change_password') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-key"></i> 修改密码
+                    </a>
+                    {% if current_user.is_admin() %}
+                    <a href="{{ url_for('admin.admin_dashboard') }}" class="btn btn-outline-danger">
+                        <i class="bi bi-gear"></i> 管理后台
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-9">
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card bg-primary text-white">
+                    <div class="card-body text-center">
+                        <h3>{{ my_lost_items|length }}</h3>
+                        <p class="mb-0">我的失物</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-success text-white">
+                    <div class="card-body text-center">
+                        <h3>{{ my_found_items|length }}</h3>
+                        <p class="mb-0">我的招领</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card bg-warning text-white">
+                    <div class="card-body text-center">
+                        <h3>{{ my_claims|length }}</h3>
+                        <p class="mb-0">我的认领</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">我的失物登记</h5>
+                <a href="{{ url_for('lost.list_lost') }}" class="text-white text-decoration-none">查看全部 →</a>
+            </div>
+            <div class="card-body">
+                {% if my_lost_items %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>物品名称</th>
+                                    <th>类别</th>
+                                    <th>丢失地点</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in my_lost_items %}
+                                    <tr>
+                                        <td>{{ item.title }}</td>
+                                        <td>{{ item.category }}</td>
+                                        <td>{{ item.lost_location }}</td>
+                                        <td>
+                                            <span class="badge bg-{{ 'success' if item.status == 'claimed' else 'warning' }}">
+                                                {{ '已认领' if item.status == 'claimed' else '待认领' }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <a href="{{ url_for('lost.view_lost', id=item.id) }}" class="btn btn-sm btn-outline-primary">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <a href="{{ url_for('lost.edit_lost', id=item.id) }}" class="btn btn-sm btn-outline-secondary">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-center text-muted py-3">暂无失物登记</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">我的招领发布</h5>
+                <a href="{{ url_for('found.list_found') }}" class="text-white text-decoration-none">查看全部 →</a>
+            </div>
+            <div class="card-body">
+                {% if my_found_items %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>物品名称</th>
+                                    <th>类别</th>
+                                    <th>捡到地点</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in my_found_items %}
+                                    <tr>
+                                        <td>{{ item.title }}</td>
+                                        <td>{{ item.category }}</td>
+                                        <td>{{ item.found_location }}</td>
+                                        <td>
+                                            <span class="badge bg-{{ 'success' if item.status == 'claimed' else 'warning' }}">
+                                                {{ '已认领' if item.status == 'claimed' else '待认领' }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <a href="{{ url_for('found.view_found', id=item.id) }}" class="btn btn-sm btn-outline-primary">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <a href="{{ url_for('found.edit_found', id=item.id) }}" class="btn btn-sm btn-outline-secondary">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-center text-muted py-3">暂无招领发布</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="card shadow-sm">
+            <div class="card-header bg-warning text-white">
+                <h5 class="mb-0">我的认领申请</h5>
+            </div>
+            <div class="card-body">
+                {% if my_claims %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>物品名称</th>
+                                    <th>类型</th>
+                                    <th>申请时间</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for claim in my_claims %}
+                                    <tr>
+                                        <td>
+                                            {% if claim.lost_item %}
+                                                {{ claim.lost_item.title }}
+                                            {% elif claim.found_item %}
+                                                {{ claim.found_item.title }}
+                                            {% else %}
+                                                已删除
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ '失物' if claim.claim_type == 'lost' else '招领' }}</td>
+                                        <td>{{ claim.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                        <td>
+                                            <span class="badge bg-{{ 'success' if claim.status == 'approved' else 'danger' if claim.status == 'rejected' else 'warning' }}">
+                                                {{ '已批准' if claim.status == 'approved' else '已拒绝' if claim.status == 'rejected' else '待审核' }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-center text-muted py-3">暂无认领申请</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        {% if my_vouchers %}
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">我的领取凭证</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for voucher in my_vouchers %}
+                        <div class="col-md-6 mb-3">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="card-title">
+                                        <i class="bi bi-ticket"></i> {{ voucher.item_title }}
+                                    </h6>
+                                    <p class="card-text">
+                                        <strong>凭证码：</strong>
+                                        <span class="badge bg-primary" style="font-size: 1.2rem;">{{ voucher.voucher_code }}</span>
+                                    </p>
+                                    <p class="card-text">
+                                        <small class="text-muted">
+                                            <i class="bi bi-calendar"></i> 有效期至：{{ voucher.valid_until.strftime('%Y-%m-%d %H:%M') }}
+                                        </small>
+                                    </p>
+                                    <span class="badge bg-{{ 'success' if voucher.status == 'active' else 'secondary' }}">
+                                        {{ '有效' if voucher.status == 'active' else '已使用' }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

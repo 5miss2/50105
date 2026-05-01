@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}个人资料 - 校园失物招领系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">个人资料</h4>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-3 text-center">
+                        <div class="avatar-circle bg-primary text-white d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 120px; height: 120px; border-radius: 50%; font-size: 3rem;">
+                            {{ current_user.username[0].upper() }}
+                        </div>
+                        <span class="badge bg-{{ 'danger' if current_user.is_admin() else 'primary' }}">
+                            {{ '管理员' if current_user.is_admin() else '普通用户' }}
+                        </span>
+                    </div>
+                    <div class="col-md-9">
+                        <h3>{{ current_user.username }}</h3>
+                        <p class="text-muted"><i class="bi bi-envelope"></i> {{ current_user.email }}</p>
+                        <p class="text-muted"><i class="bi bi-calendar"></i> 注册时间：{{ current_user.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h4 class="text-primary">{{ current_user.lost_items.count() }}</h4>
+                                <p class="card-text text-muted">我的失物</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h4 class="text-success">{{ current_user.found_items.count() }}</h4>
+                                <p class="card-text text-muted">我的招领</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <h4 class="text-warning">{{ current_user.claims.count() }}</h4>
+                                <p class="card-text text-muted">我的认领</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                    <a href="{{ url_for('auth.change_password') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-key"></i> 修改密码
+                    </a>
+                    <a href="{{ url_for('main.dashboard') }}" class="btn btn-primary">
+                        <i class="bi bi-speedometer2"></i> 个人中心
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

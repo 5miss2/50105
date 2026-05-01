@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+
+{% block title %}管理后台 - 校园失物招领系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>管理后台</h2>
+    <form action="{{ url_for('admin.run_matching') }}" method="POST" class="d-inline">
+        <button type="submit" class="btn btn-warning">
+            <i class="bi bi-magic"></i> 运行智能匹配
+        </button>
+    </form>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h3>{{ total_users }}</h3>
+                <p class="mb-0">注册用户</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h3>{{ total_lost }}</h3>
+                <p class="mb-0">失物登记</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h3>{{ total_found }}</h3>
+                <p class="mb-0">招领发布</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h3>{{ total_matched }}</h3>
+                <p class="mb-0">成功匹配</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">待处理认领申请</h5>
+                <span class="badge bg-light text-danger">{{ pending_claims }}</span>
+            </div>
+            <div class="card-body">
+                {% if recent_claims %}
+                    <div class="list-group">
+                        {% for claim in recent_claims[:5] %}
+                            <a href="{{ url_for('admin.review_claim', id=claim.id) }}" class="list-group-item list-group-item-action">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">
+                                            {% if claim.lost_item %}
+                                                {{ claim.lost_item.title }}
+                                            {% elif claim.found_item %}
+                                                {{ claim.found_item.title }}
+                                            {% else %}
+                                                已删除
+                                            {% endif %}
+                                        </h6>
+                                        <small class="text-muted">
+                                            申请人：{{ claim.claimant.username }} | 
+                                            {{ claim.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                        </small>
+                                    </div>
+                                    <span class="badge bg-{{ 'success' if claim.status == 'approved' else 'danger' if claim.status == 'rejected' else 'warning' }}">
+                                        {{ '已批准' if claim.status == 'approved' else '已拒绝' if claim.status == 'rejected' else '待审核' }}
+                                    </span>
+                                </div>
+                            </a>
+                        {% endfor %}
+                    </div>
+                    <div class="text-center mt-3">
+                        <a href="{{ url_for('admin.list_claims') }}" class="btn btn-outline-primary">查看全部</a>
+                    </div>
+                {% else %}
+                    <p class="text-center text-muted py-3">暂无认领申请</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">最近匹配记录</h5>
+                <span class="badge bg-light text-info">{{ active_vouchers }}</span>
+            </div>
+            <div class="card-body">
+                {% if recent_matches %}
+                    <div class="list-group">
+                        {% for match in recent_matches[:5] %}
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">
+                                            <i class="bi bi-arrow-left-right"></i> 
+                                            {{ match.lost_item.title }} ↔ {{ match.found_item.title }}
+                                        </h6>
+                                        <small class="text-muted">
+                                            匹配时间：{{ match.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                        </small>
+                                    </div>
+                                    <span class="badge bg-{{ 'success' if match.match_score >= 0.8 else 'warning' if match.match_score >= 0.6 else 'secondary' }}">
+                                        {{ (match.match_score * 100)|round(1) }}%
+                                    </span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <div class="text-center mt-3">
+                        <a href="{{ url_for('admin.list_matches') }}" class="btn btn-outline-primary">查看全部</a>
+                    </div>
+                {% else %}
+                    <p class="text-center text-muted py-3">暂无匹配记录</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-secondary text-white">
+        <h5 class="mb-0">快捷操作</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3 mb-3">
+                <a href="{{ url_for('admin.list_claims') }}" class="btn btn-outline-primary w-100 py-3">
+                    <i class="bi bi-check-circle" style="font-size: 1.5rem;"></i><br>
+                    认领审核
+                </a>
+            </div>
+            <div class="col-md-3 mb-3">
+                <a href="{{ url_for('admin.list_matches') }}" class="btn btn-outline-success w-100 py-3">
+                    <i class="bi bi-magic" style="font-size: 1.5rem;"></i><br>
+                    匹配管理
+                </a>
+            </div>
+            <div class="col-md-3 mb-3">
+                <a href="{{ url_for('admin.list_vouchers') }}" class="btn btn-outline-warning w-100 py-3">
+                    <i class="bi bi-ticket" style="font-size: 1.5rem;"></i><br>
+                    凭证管理
+                </a>
+            </div>
+            <div class="col-md-3 mb-3">
+                <a href="{{ url_for('admin.statistics') }}" class="btn btn-outline-info w-100 py-3">
+                    <i class="bi bi-graph-up" style="font-size: 1.5rem;"></i><br>
+                    数据统计
+                </a>
+            </div>
+            <div class="col-md-3 mb-3">
+                <a href="{{ url_for('admin.list_expired') }}" class="btn btn-outline-secondary w-100 py-3">
+                    <i class="bi bi-clock-history" style="font-size: 1.5rem;"></i><br>
+                    超期处理
+                </a>
+            </div>
+            <div class="col-md-3 mb-3">
+                <a href="{{ url_for('admin.process_expired') }}" class="btn btn-outline-danger w-100 py-3">
+                    <i class="bi bi-exclamation-triangle" style="font-size: 1.5rem;"></i><br>
+                    处理超期
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

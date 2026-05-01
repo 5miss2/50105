@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+
+{% block title %}审核认领申请 - 管理后台{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">审核认领申请</h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <h6 class="alert-heading">申请信息</h6>
+                    <p><strong>申请人：</strong>{{ claim.claimant.username }}</p>
+                    <p><strong>申请时间：</strong>{{ claim.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                    <p><strong>当前状态：</strong>
+                        <span class="badge bg-{{ 'success' if claim.status == 'approved' else 'danger' if claim.status == 'rejected' else 'warning' }}">
+                            {{ '已批准' if claim.status == 'approved' else '已拒绝' if claim.status == 'rejected' else '待审核' }}
+                        </span>
+                    </p>
+                </div>
+
+                <div class="mb-4">
+                    <h5>物品信息</h5>
+                    {% if claim.lost_item %}
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">{{ claim.lost_item.title }} (失物)</h6>
+                                <p class="card-text"><strong>类别：</strong>{{ claim.lost_item.category }}</p>
+                                <p class="card-text"><strong>丢失地点：</strong>{{ claim.lost_item.lost_location }}</p>
+                                <p class="card-text"><strong>丢失时间：</strong>{{ claim.lost_item.lost_time.strftime('%Y-%m-%d %H:%M') }}</p>
+                                <p class="card-text"><strong>描述：</strong>{{ claim.lost_item.description }}</p>
+                                <a href="{{ url_for('lost.view_lost', id=claim.lost_item_id) }}" class="btn btn-sm btn-outline-primary">查看详情</a>
+                            </div>
+                        </div>
+                    {% elif claim.found_item %}
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">{{ claim.found_item.title }} (招领)</h6>
+                                <p class="card-text"><strong>类别：</strong>{{ claim.found_item.category }}</p>
+                                <p class="card-text"><strong>捡到地点：</strong>{{ claim.found_item.found_location }}</p>
+                                <p class="card-text"><strong>捡到时间：</strong>{{ claim.found_item.found_time.strftime('%Y-%m-%d %H:%M') }}</p>
+                                <p class="card-text"><strong>描述：</strong>{{ claim.found_item.description }}</p>
+                                <a href="{{ url_for('found.view_found', id=claim.found_item_id) }}" class="btn btn-sm btn-outline-primary">查看详情</a>
+                            </div>
+                        </div>
+                    {% else %}
+                        <p class="text-muted">物品信息已删除</p>
+                    {% endif %}
+                </div>
+
+                {% if claim.description %}
+                <div class="mb-4">
+                    <h5>认领说明</h5>
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <p class="card-text">{{ claim.description }}</p>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if claim.status == 'pending' %}
+                <form method="POST" action="{{ url_for('admin.review_claim', id=claim.id) }}">
+                    <div class="mb-3">
+                        <label for="admin_remark" class="form-label">审核备注</label>
+                        <textarea class="form-control" id="admin_remark" name="admin_remark" rows="3" placeholder="请输入审核备注（可选）"></textarea>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('admin.list_claims') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回
+                        </a>
+                        <button type="submit" name="action" value="reject" class="btn btn-danger" onclick="return confirm('确定要拒绝此认领申请吗？');">
+                            <i class="bi bi-x-circle"></i> 拒绝
+                        </button>
+                        <button type="submit" name="action" value="approve" class="btn btn-success" onclick="return confirm('确定要批准此认领申请吗？');">
+                            <i class="bi bi-check-circle"></i> 批准
+                        </button>
+                    </div>
+                </form>
+                {% else %}
+                    {% if claim.admin_remark %}
+                    <div class="mb-4">
+                        <h5>审核备注</h5>
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <p class="card-text">{{ claim.admin_remark }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if claim.voucher %}
+                    <div class="mb-4">
+                        <h5>领取凭证</h5>
+                        <div class="card bg-success text-white">
+                            <div class="card-body text-center">
+                                <h3 class="mb-2">{{ claim.voucher.voucher_code }}</h3>
+                                <p class="mb-0">有效期至：{{ claim.voucher.valid_until.strftime('%Y-%m-%d %H:%M') }}</p>
+                                <p class="mb-0">状态：{{ '有效' if claim.voucher.status == 'active' else '已使用' }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('admin.list_claims') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
