@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+
+{% block title %}发布招领 - 校园失物招领系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0">发布招领</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('found.new_found') }}" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="title" class="form-label">物品名称 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="title" name="title" required placeholder="请输入捡到物品的名称">
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="category" class="form-label">物品类别 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="category" name="category" required>
+                                <option value="">请选择类别</option>
+                                {% for cat in categories %}
+                                    <option value="{{ cat }}">{{ cat }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="found_time" class="form-label">捡到时间 <span class="text-danger">*</span></label>
+                            <input type="datetime-local" class="form-control" id="found_time" name="found_time" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="found_location" class="form-label">捡到地点 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="found_location" name="found_location" required placeholder="请输入捡到物品的地点">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="description" class="form-label">详细描述 <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="description" name="description" rows="4" required placeholder="请详细描述物品的特征、颜色、品牌等信息"></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="contact_info" class="form-label">联系方式 <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="contact_info" name="contact_info" required placeholder="请输入您的联系方式（电话或邮箱）">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="image" class="form-label">物品图片</label>
+                        <input type="file" class="form-control" id="image" name="image" accept="image/*">
+                        <div class="form-text">支持 JPG、PNG、GIF 格式，可选上传</div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('found.list_found') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> 取消
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check"></i> 发布招领
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

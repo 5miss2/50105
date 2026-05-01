@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block title %}验证凭证 - 管理后台{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white text-center">
+                <h4 class="mb-0">领取凭证验证</h4>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-4">
+                    <div class="bg-primary text-white rounded p-4 mb-3">
+                        <h2 class="mb-0" style="letter-spacing: 5px;">{{ voucher.voucher_code }}</h2>
+                    </div>
+                    
+                    <div class="card bg-light text-left mb-4">
+                        <div class="card-body">
+                            <p class="card-text"><strong>物品名称：</strong>{{ voucher.item_title }}</p>
+                            <p class="card-text"><strong>物品类型：</strong>{{ '失物' if voucher.item_type == 'lost' else '招领' }}</p>
+                            <p class="card-text"><strong>领取人：</strong>{{ voucher.recipient.username }}</p>
+                            <p class="card-text"><strong>有效期至：</strong>{{ voucher.valid_until.strftime('%Y-%m-%d %H:%M') }}</p>
+                            <p class="card-text"><strong>创建时间：</strong>{{ voucher.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                            <p class="card-text">
+                                <strong>状态：</strong>
+                                {% if voucher.status == 'active' %}
+                                    {% if voucher.valid_until > datetime.utcnow() %}
+                                        <span class="badge bg-success">有效</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">已过期</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="badge bg-secondary">已使用</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                    
+                    {% if voucher.status == 'active' %}
+                        {% if voucher.valid_until > datetime.utcnow() %}
+                            <div class="alert alert-success">
+                                <i class="bi bi-check-circle"></i> 凭证有效，可以领取
+                            </div>
+                            <form method="POST" action="{{ url_for('admin.verify_voucher', code=voucher.voucher_code) }}">
+                                <div class="d-grid gap-2">
+                                    <button type="submit" name="action" value="use" class="btn btn-success btn-lg" onclick="return confirm('确认使用此凭证？物品将标记为已领取。');">
+                                        <i class="bi bi-check-circle"></i> 确认领取
+                                    </button>
+                                    <a href="{{ url_for('admin.list_vouchers') }}" class="btn btn-outline-secondary">
+                                        <i class="bi bi-arrow-left"></i> 返回列表
+                                    </a>
+                                </div>
+                            </form>
+                        {% else %}
+                            <div class="alert alert-danger">
+                                <i class="bi bi-exclamation-circle"></i> 凭证已过期，无法使用
+                            </div>
+                            <div class="d-grid gap-2">
+                                <a href="{{ url_for('admin.list_vouchers') }}" class="btn btn-outline-secondary">
+                                    <i class="bi bi-arrow-left"></i> 返回列表
+                                </a>
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> 此凭证已使用
+                        </div>
+                        <div class="d-grid gap-2">
+                            <a href="{{ url_for('admin.list_vouchers') }}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> 返回列表
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

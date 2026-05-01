@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ found_item.title }} - 校园失物招领系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">{{ found_item.title }}</h4>
+                <span class="badge bg-{{ 'success' if found_item.status == 'claimed' else 'warning' }}">
+                    {{ '已认领' if found_item.status == 'claimed' else '待认领' }}
+                </span>
+            </div>
+            <div class="card-body">
+                {% if found_item.image_path %}
+                    <div class="text-center mb-4">
+                        <img src="{{ url_for('static', filename='images/' + found_item.image_path) }}" class="img-fluid rounded max-height-400" alt="{{ found_item.title }}">
+                    </div>
+                {% endif %}
+                
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <p><strong>物品类别：</strong>{{ found_item.category }}</p>
+                        <p><strong>捡到地点：</strong>{{ found_item.found_location }}</p>
+                        <p><strong>捡到时间：</strong>{{ found_item.found_time.strftime('%Y-%m-%d %H:%M') }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>发布时间：</strong>{{ found_item.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                        <p><strong>联系方式：</strong>{{ found_item.contact_info }}</p>
+                        <p><strong>发布者：</strong>{{ found_item.finder.username }}</p>
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <h5>详细描述</h5>
+                    <p class="card-text">{{ found_item.description }}</p>
+                </div>
+                
+                <div class="d-flex gap-2">
+                    {% if current_user.is_authenticated %}
+                        {% if current_user.id == found_item.user_id or current_user.is_admin() %}
+                            <a href="{{ url_for('found.edit_found', id=found_item.id) }}" class="btn btn-outline-primary">
+                                <i class="bi bi-pencil"></i> 编辑
+                            </a>
+                            <form action="{{ url_for('found.delete_found', id=found_item.id) }}" method="POST" class="d-inline" onsubmit="return confirm('确定要删除这条招领信息吗？');">
+                                <button type="submit" class="btn btn-outline-danger">
+                                    <i class="bi bi-trash"></i> 删除
+                                </button>
+                            </form>
+                        {% endif %}
+                        {% if found_item.status == 'pending' and current_user.id != found_item.user_id %}
+                            <a href="{{ url_for('found.claim_found', id=found_item.id) }}" class="btn btn-success">
+                                <i class="bi bi-hand-thumbs-up"></i> 申请认领
+                            </a>
+                        {% endif %}
+                    {% else %}
+                        <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-primary">
+                            <i class="bi bi-box-arrow-in-right"></i> 登录后认领
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        {% if matches %}
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">智能匹配结果</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        {% for match in matches %}
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">
+                                            <a href="{{ url_for('lost.view_lost', id=match.lost_item_id) }}">
+                                                {{ match.lost_item.title }}
+                                            </a>
+                                        </h6>
+                                        <small class="text-muted">
+                                            <i class="bi bi-geo-alt"></i> {{ match.lost_item.lost_location }} | 
+                                            <i class="bi bi-calendar"></i> {{ match.lost_item.lost_time.strftime('%Y-%m-%d') }}
+                                        </small>
+                                        {% if match.match_reason %}
+                                            <p class="text-muted small mt-2 mb-0">匹配原因：{{ match.match_reason }}</p>
+                                        {% endif %}
+                                    </div>
+                                    <span class="badge bg-{{ 'success' if match.match_score >= 0.8 else 'warning' if match.match_score >= 0.6 else 'secondary' }}">
+                                        匹配度 {{ (match.match_score * 100)|round(1) }}%
+                                    </span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+        
+        {% if claims %}
+            <div class="card shadow-sm">
+                <div class="card-header bg-warning text-white">
+                    <h5 class="mb-0">认领申请记录</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        {% for claim in claims %}
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">申请人：{{ claim.claimant.username }}</h6>
+                                        <small class="text-muted">
+                                            申请时间：{{ claim.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                        </small>
+                                        {% if claim.description %}
+                                            <p class="text-muted small mt-2 mb-0">认领说明：{{ claim.description }}</p>
+                                        {% endif %}
+                                    </div>
+                                    <span class="badge bg-{{ 'success' if claim.status == 'approved' else 'danger' if claim.status == 'rejected' else 'warning' }}">
+                                        {{ '已批准' if claim.status == 'approved' else '已拒绝' if claim.status == 'rejected' else '待审核' }}
+                                    </span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">操作提示</h5>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item">
+                        <i class="bi bi-info-circle text-primary"></i>
+                        <small class="ms-2">如果这是您的物品，请点击"申请认领"</small>
+                    </div>
+                    <div class="list-group-item">
+                        <i class="bi bi-info-circle text-primary"></i>
+                        <small class="ms-2">认领申请需要管理员审核</small>
+                    </div>
+                    <div class="list-group-item">
+                        <i class="bi bi-info-circle text-primary"></i>
+                        <small class="ms-2">审核通过后会生成领取凭证</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card shadow-sm">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">相关推荐</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-center text-muted">暂无相关推荐</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

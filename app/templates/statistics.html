@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% block title %}数据统计 - 校园失物招领系统{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">数据统计</h2>
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h3>{{ total_lost }}</h3>
+                <p class="mb-0">失物登记</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h3>{{ total_found }}</h3>
+                <p class="mb-0">招领发布</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h3>{{ total_matched }}</h3>
+                <p class="mb-0">成功匹配</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h3>{{ total_claimed }}</h3>
+                <p class="mb-0">成功认领</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-secondary text-white">
+        <h5 class="mb-0">近30天数据</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card bg-light">
+                    <div class="card-body text-center">
+                        <h4 class="text-primary">{{ recent_lost }}</h4>
+                        <p class="card-text">近30天失物登记</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card bg-light">
+                    <div class="card-body text-center">
+                        <h4 class="text-success">{{ recent_found }}</h4>
+                        <p class="card-text">近30天招领发布</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-secondary text-white">
+        <h5 class="mb-0">物品类别统计</h5>
+    </div>
+    <div class="card-body">
+        {% if category_stats %}
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>物品类别</th>
+                            <th>失物数量</th>
+                            <th>招领数量</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stat in category_stats %}
+                            <tr>
+                                <td>{{ stat.category }}</td>
+                                <td>{{ stat.lost_count }}</td>
+                                <td>{{ stat.found_count }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-center text-muted py-3">暂无统计数据</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

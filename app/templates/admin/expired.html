@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}超期处理记录 - 管理后台{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>超期处理记录</h2>
+    <a href="{{ url_for('admin.process_expired') }}" class="btn btn-warning">
+        <i class="bi bi-clock-history"></i> 处理超期物品
+    </a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        {% if expired_items.items %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>物品名称</th>
+                            <th>类型</th>
+                            <th>类别</th>
+                            <th>地点</th>
+                            <th>处理时间</th>
+                            <th>处理人</th>
+                            <th>备注</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in expired_items.items %}
+                            <tr>
+                                <td>{{ item.id }}</td>
+                                <td>{{ item.title }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'danger' if item.item_type == 'lost' else 'success' }}">
+                                        {{ '失物' if item.item_type == 'lost' else '招领' }}
+                                    </span>
+                                </td>
+                                <td>{{ item.category }}</td>
+                                <td>{{ item.location }}</td>
+                                <td>{{ item.expired_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>{{ item.handler.username if item.handler else '系统' }}</td>
+                                <td>{{ item.handler_remark or '-' }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if expired_items.pages > 1 %}
+                <nav aria-label="Page navigation" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if expired_items.has_prev %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('admin.list_expired', page=expired_items.prev_num) }}">上一页</a>
+                            </li>
+                        {% endif %}
+                        
+                        {% for page_num in expired_items.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                            {% if page_num %}
+                                <li class="page-item {{ 'active' if page_num == expired_items.page else '' }}">
+                                    <a class="page-link" href="{{ url_for('admin.list_expired', page=page_num) }}">{{ page_num }}</a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">...</span>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if expired_items.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('admin.list_expired', page=expired_items.next_num) }}">下一页</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        {% else %}
+            <p class="text-center text-muted py-5">暂无超期处理记录</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

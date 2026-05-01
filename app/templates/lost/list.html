@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+
+{% block title %}失物招领列表 - 校园失物招领系统{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>失物招领列表</h2>
+    <a href="{{ url_for('lost.new_lost') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> 登记失物
+    </a>
+</div>
+
+{% if lost_items.items %}
+    <div class="row">
+        {% for item in lost_items.items %}
+            <div class="col-md-6 mb-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">{{ item.title }}</h5>
+                        <span class="badge bg-{{ 'success' if item.status == 'claimed' else 'warning' }}">
+                            {{ '已认领' if item.status == 'claimed' else '待认领' }}
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            {% if item.image_path %}
+                                <div class="col-md-4">
+                                    <img src="{{ url_for('static', filename='images/' + item.image_path) }}" class="img-fluid rounded" alt="{{ item.title }}">
+                                </div>
+                            {% endif %}
+                            <div class="{% if item.image_path %}col-md-8{% else %}col-md-12{% endif %}">
+                                <p class="card-text"><strong>类别：</strong>{{ item.category }}</p>
+                                <p class="card-text"><strong>丢失地点：</strong>{{ item.lost_location }}</p>
+                                <p class="card-text"><strong>丢失时间：</strong>{{ item.lost_time.strftime('%Y-%m-%d %H:%M') }}</p>
+                                <p class="card-text"><strong>联系方式：</strong>{{ item.contact_info }}</p>
+                            </div>
+                        </div>
+                        <p class="card-text"><strong>描述：</strong>{{ item.description[:200] }}{% if item.description|length > 200 %}...{% endif %}</p>
+                    </div>
+                    <div class="card-footer text-muted d-flex justify-content-between align-items-center">
+                        <small>发布时间：{{ item.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                        <div>
+                            <a href="{{ url_for('lost.view_lost', id=item.id) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> 查看详情
+                            </a>
+                            {% if current_user.is_authenticated and item.status == 'pending' %}
+                                <a href="{{ url_for('lost.claim_lost', id=item.id) }}" class="btn btn-sm btn-success ms-2">
+                                    <i class="bi bi-hand-thumbs-up"></i> 认领
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    {% if lost_items.pages > 1 %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if lost_items.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('lost.list_lost', page=lost_items.prev_num) }}">上一页</a>
+                    </li>
+                {% endif %}
+                
+                {% for page_num in lost_items.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if page_num %}
+                        <li class="page-item {{ 'active' if page_num == lost_items.page else '' }}">
+                            <a class="page-link" href="{{ url_for('lost.list_lost', page=page_num) }}">{{ page_num }}</a>
+                        </li>
+                    {% else %}
+                        <li class="page-item disabled">
+                            <span class="page-link">...</span>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if lost_items.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('lost.list_lost', page=lost_items.next_num) }}">下一页</a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+{% else %}
+    <div class="alert alert-info text-center py-5">
+        <i class="bi bi-info-circle" style="font-size: 3rem;"></i>
+        <h4 class="mt-3">暂无失物信息</h4>
+        <p class="text-muted">如果您丢失了物品，请点击上方按钮登记</p>
+        <a href="{{ url_for('lost.new_lost') }}" class="btn btn-primary mt-2">
+            <i class="bi bi-plus-circle"></i> 登记失物
+        </a>
+    </div>
+{% endif %}
+{% endblock %}
