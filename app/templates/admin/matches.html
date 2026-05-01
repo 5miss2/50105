@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+
+{% block title %}匹配管理 - 管理后台{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>匹配管理</h2>
+    <div class="btn-group">
+        <a href="{{ url_for('admin.list_matches', status='all') }}" class="btn btn-outline-primary {{ 'active' if current_status == 'all' else '' }}">全部</a>
+        <a href="{{ url_for('admin.list_matches', status='pending') }}" class="btn btn-outline-warning {{ 'active' if current_status == 'pending' else '' }}">待确认</a>
+        <a href="{{ url_for('admin.list_matches', status='confirmed') }}" class="btn btn-outline-success {{ 'active' if current_status == 'confirmed' else '' }}">已确认</a>
+        <a href="{{ url_for('admin.list_matches', status='rejected') }}" class="btn btn-outline-danger {{ 'active' if current_status == 'rejected' else '' }}">已拒绝</a>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        {% if matches.items %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>失物</th>
+                            <th>招领</th>
+                            <th>匹配度</th>
+                            <th>匹配原因</th>
+                            <th>状态</th>
+                            <th>匹配时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for match in matches.items %}
+                            <tr>
+                                <td>{{ match.id }}</td>
+                                <td>
+                                    {% if match.lost_item %}
+                                        <a href="{{ url_for('lost.view_lost', id=match.lost_item_id) }}">{{ match.lost_item.title }}</a>
+                                    {% else %}
+                                        <span class="text-muted">已删除</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if match.found_item %}
+                                        <a href="{{ url_for('found.view_found', id=match.found_item_id) }}">{{ match.found_item.title }}</a>
+                                    {% else %}
+                                        <span class="text-muted">已删除</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if match.match_score >= 0.8 else 'warning' if match.match_score >= 0.6 else 'secondary' }}">
+                                        {{ (match.match_score * 100)|round(1) }}%
+                                    </span>
+                                </td>
+                                <td>{{ match.match_reason or '-' }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if match.status == 'confirmed' else 'danger' if match.status == 'rejected' else 'warning' }}">
+                                        {{ '已确认' if match.status == 'confirmed' else '已拒绝' if match.status == 'rejected' else '待确认' }}
+                                    </span>
+                                </td>
+                                <td>{{ match.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    {% if match.status == 'pending' %}
+                                    <div class="btn-group btn-group-sm">
+                                        <form action="{{ url_for('admin.confirm_match', id=match.id) }}" method="POST" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-success" onclick="return confirm('确认此匹配？');">
+                                                <i class="bi bi-check"></i>
+                                            </button>
+                                        </form>
+                                        <form action="{{ url_for('admin.reject_match', id=match.id) }}" method="POST" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('拒绝此匹配？');">
+                                                <i class="bi bi-x"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if matches.pages > 1 %}
+                <nav aria-label="Page navigation" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if matches.has_prev %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('admin.list_matches', status=current_status, page=matches.prev_num) }}">上一页</a>
+                            </li>
+                        {% endif %}
+                        
+                        {% for page_num in matches.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                            {% if page_num %}
+                                <li class="page-item {{ 'active' if page_num == matches.page else '' }}">
+                                    <a class="page-link" href="{{ url_for('admin.list_matches', status=current_status, page=page_num) }}">{{ page_num }}</a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">...</span>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if matches.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('admin.list_matches', status=current_status, page=matches.next_num) }}">下一页</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        {% else %}
+            <p class="text-center text-muted py-5">暂无匹配记录</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+
+{% block title %}校园失物招领系统{% endblock %}
+
+{% block content %}
+<div class="jumbotron bg-primary text-white py-5 rounded mb-5">
+    <div class="container text-center">
+        <h1 class="display-4">校园失物招领系统</h1>
+        <p class="lead">让失物找到回家的路，让拾金不昧成为校园风尚</p>
+        <div class="mt-4">
+            <a href="{{ url_for('lost.new_lost') }}" class="btn btn-light btn-lg me-3">
+                <i class="bi bi-person-x"></i> 登记失物
+            </a>
+            <a href="{{ url_for('found.new_found') }}" class="btn btn-outline-light btn-lg">
+                <i class="bi bi-person-plus"></i> 发布招领
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-5">
+    <div class="col-md-3">
+        <div class="card text-center shadow-sm">
+            <div class="card-body">
+                <h3 class="text-primary">{{ total_lost }}</h3>
+                <p class="card-text">失物登记</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center shadow-sm">
+            <div class="card-body">
+                <h3 class="text-success">{{ total_found }}</h3>
+                <p class="card-text">招领发布</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center shadow-sm">
+            <div class="card-body">
+                <h3 class="text-warning">{{ total_matched }}</h3>
+                <p class="card-text">智能匹配</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center shadow-sm">
+            <div class="card-body">
+                <h3 class="text-info">{{ total_claimed }}</h3>
+                <p class="card-text">成功认领</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">最新失物</h5>
+                <a href="{{ url_for('lost.list_lost') }}" class="text-white text-decoration-none">查看更多 →</a>
+            </div>
+            <div class="card-body">
+                {% if recent_lost %}
+                    <div class="list-group list-group-flush">
+                        {% for item in recent_lost %}
+                            <a href="{{ url_for('lost.view_lost', id=item.id) }}" class="list-group-item list-group-item-action">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">{{ item.title }}</h6>
+                                        <small class="text-muted">
+                                            <i class="bi bi-geo-alt"></i> {{ item.lost_location }} | 
+                                            <i class="bi bi-calendar"></i> {{ item.lost_time.strftime('%Y-%m-%d') }}
+                                        </small>
+                                    </div>
+                                    <span class="badge bg-{{ 'success' if item.status == 'claimed' else 'warning' }}">
+                                        {{ '已认领' if item.status == 'claimed' else '待认领' }}
+                                    </span>
+                                </div>
+                            </a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-center text-muted py-3">暂无失物信息</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">最新招领</h5>
+                <a href="{{ url_for('found.list_found') }}" class="text-white text-decoration-none">查看更多 →</a>
+            </div>
+            <div class="card-body">
+                {% if recent_found %}
+                    <div class="list-group list-group-flush">
+                        {% for item in recent_found %}
+                            <a href="{{ url_for('found.view_found', id=item.id) }}" class="list-group-item list-group-item-action">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">{{ item.title }}</h6>
+                                        <small class="text-muted">
+                                            <i class="bi bi-geo-alt"></i> {{ item.found_location }} | 
+                                            <i class="bi bi-calendar"></i> {{ item.found_time.strftime('%Y-%m-%d') }}
+                                        </small>
+                                    </div>
+                                    <span class="badge bg-{{ 'success' if item.status == 'claimed' else 'warning' }}">
+                                        {{ '已认领' if item.status == 'claimed' else '待认领' }}
+                                    </span>
+                                </div>
+                            </a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-center text-muted py-3">暂无招领信息</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-5">
+    <div class="col-lg-12">
+        <div class="card shadow-sm">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">系统功能介绍</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <div class="text-center">
+                            <i class="bi bi-person-x text-primary" style="font-size: 3rem;"></i>
+                            <h6 class="mt-2">失物登记</h6>
+                            <p class="text-muted small">详细登记丢失物品信息，包括物品描述、丢失时间地点等</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="text-center">
+                            <i class="bi bi-person-plus text-success" style="font-size: 3rem;"></i>
+                            <h6 class="mt-2">招领发布</h6>
+                            <p class="text-muted small">发布捡到物品信息，帮助失主找回丢失物品</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="text-center">
+                            <i class="bi bi-magic text-warning" style="font-size: 3rem;"></i>
+                            <h6 class="mt-2">智能匹配</h6>
+                            <p class="text-muted small">系统自动匹配失物和招领信息，提高找回效率</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="text-center">
+                            <i class="bi bi-check-circle text-info" style="font-size: 3rem;"></i>
+                            <h6 class="mt-2">认领审核</h6>
+                            <p class="text-muted small">管理员审核认领申请，确保物品归还给正确的失主</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="text-center">
+                            <i class="bi bi-ticket text-danger" style="font-size: 3rem;"></i>
+                            <h6 class="mt-2">领取凭证</h6>
+                            <p class="text-muted small">生成唯一领取凭证，安全可靠地完成物品交接</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="text-center">
+                            <i class="bi bi-graph-up text-secondary" style="font-size: 3rem;"></i>
+                            <h6 class="mt-2">数据统计</h6>
+                            <p class="text-muted small">全面的数据分析，了解失物招领运营情况</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

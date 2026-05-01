@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}凭证管理 - 管理后台{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>凭证管理</h2>
+    <div class="btn-group">
+        <a href="{{ url_for('admin.list_vouchers', status='all') }}" class="btn btn-outline-primary {{ 'active' if current_status == 'all' else '' }}">全部</a>
+        <a href="{{ url_for('admin.list_vouchers', status='active') }}" class="btn btn-outline-success {{ 'active' if current_status == 'active' else '' }}">有效</a>
+        <a href="{{ url_for('admin.list_vouchers', status='used') }}" class="btn btn-outline-secondary {{ 'active' if current_status == 'used' else '' }}">已使用</a>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        {% if vouchers.items %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>凭证码</th>
+                            <th>物品名称</th>
+                            <th>类型</th>
+                            <th>领取人</th>
+                            <th>有效期至</th>
+                            <th>状态</th>
+                            <th>创建时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for voucher in vouchers.items %}
+                            <tr>
+                                <td>
+                                    <span class="badge bg-primary" style="font-size: 1rem;">{{ voucher.voucher_code }}</span>
+                                </td>
+                                <td>{{ voucher.item_title }}</td>
+                                <td>{{ '失物' if voucher.item_type == 'lost' else '招领' }}</td>
+                                <td>{{ voucher.recipient.username }}</td>
+                                <td>{{ voucher.valid_until.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if voucher.status == 'active' else 'secondary' }}">
+                                        {{ '有效' if voucher.status == 'active' else '已使用' }}
+                                    </span>
+                                </td>
+                                <td>{{ voucher.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    <a href="{{ url_for('admin.verify_voucher', code=voucher.voucher_code) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> 查看
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if vouchers.pages > 1 %}
+                <nav aria-label="Page navigation" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if vouchers.has_prev %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('admin.list_vouchers', status=current_status, page=vouchers.prev_num) }}">上一页</a>
+                            </li>
+                        {% endif %}
+                        
+                        {% for page_num in vouchers.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                            {% if page_num %}
+                                <li class="page-item {{ 'active' if page_num == vouchers.page else '' }}">
+                                    <a class="page-link" href="{{ url_for('admin.list_vouchers', status=current_status, page=page_num) }}">{{ page_num }}</a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">...</span>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if vouchers.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('admin.list_vouchers', status=current_status, page=vouchers.next_num) }}">下一页</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        {% else %}
+            <p class="text-center text-muted py-5">暂无凭证记录</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

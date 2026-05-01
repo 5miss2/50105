@@ -1,0 +1,255 @@
+{% extends 'base.html' %}
+
+{% block title %}审核认领申请 - 管理后台{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">审核认领申请 #{{ claim.id }}</h4>
+                <span class="badge bg-{{ 
+                    'success' if claim.status == 'approved' 
+                    else 'danger' if claim.status in ['rejected', 'cancelled', 'superseded']
+                    else 'warning' if claim.status == 'need_info'
+                    else 'info' 
+                }}">
+                    {{ claim.get_status_display() }}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <h6 class="alert-heading">申请信息</h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>申请人：</strong>{{ claim.claimant.username }}</p>
+                            <p><strong>申请时间：</strong>{{ claim.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            {% if claim.reviewer %}
+                            <p><strong>审核人：</strong>{{ claim.reviewer.username }}</p>
+                            {% endif %}
+                            {% if claim.reviewed_at %}
+                            <p><strong>审核时间：</strong>{{ claim.reviewed_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                            {% endif %}
+                            {% if claim.updated_at %}
+                            <p><strong>更新时间：</strong>{{ claim.updated_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <h5>物品信息</h5>
+                    {% if claim.lost_item %}
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">
+                                    <i class="bi bi-person-x text-danger"></i> 
+                                    {{ claim.lost_item.title }} (失物)
+                                </h6>
+                                <p class="card-text"><strong>类别：</strong>{{ claim.lost_item.category }}</p>
+                                <p class="card-text"><strong>丢失地点：</strong>{{ claim.lost_item.lost_location }}</p>
+                                <p class="card-text"><strong>丢失时间：</strong>{{ claim.lost_item.lost_time.strftime('%Y-%m-%d %H:%M') }}</p>
+                                <p class="card-text"><strong>物品状态：</strong>
+                                    <span class="badge bg-{{ 'success' if claim.lost_item.status == 'claimed' else 'warning' }}">
+                                        {{ '已认领' if claim.lost_item.status == 'claimed' else '待认领' }}
+                                    </span>
+                                </p>
+                                <a href="{{ url_for('lost.view_lost', id=claim.lost_item_id) }}" class="btn btn-sm btn-outline-primary">查看详情</a>
+                            </div>
+                        </div>
+                    {% elif claim.found_item %}
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">
+                                    <i class="bi bi-person-plus text-success"></i> 
+                                    {{ claim.found_item.title }} (招领)
+                                </h6>
+                                <p class="card-text"><strong>类别：</strong>{{ claim.found_item.category }}</p>
+                                <p class="card-text"><strong>捡到地点：</strong>{{ claim.found_item.found_location }}</p>
+                                <p class="card-text"><strong>捡到时间：</strong>{{ claim.found_item.found_time.strftime('%Y-%m-%d %H:%M') }}</p>
+                                <p class="card-text"><strong>物品状态：</strong>
+                                    <span class="badge bg-{{ 'success' if claim.found_item.status == 'claimed' else 'warning' }}">
+                                        {{ '已认领' if claim.found_item.status == 'claimed' else '待认领' }}
+                                    </span>
+                                </p>
+                                <a href="{{ url_for('found.view_found', id=claim.found_item_id) }}" class="btn btn-sm btn-outline-primary">查看详情</a>
+                            </div>
+                        </div>
+                    {% else %}
+                        <p class="text-muted">物品信息已删除</p>
+                    {% endif %}
+                </div>
+
+                {% if claim.description %}
+                <div class="mb-4">
+                    <h5>认领说明</h5>
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <p class="card-text">{{ claim.description }}</p>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if claim_histories %}
+                <div class="mb-4">
+                    <h5>审核历史记录</h5>
+                    <div class="timeline">
+                        {% for history in claim_histories %}
+                        <div class="card mb-2 border-left-4 border-{{ 
+                            'success' if history.new_status == 'approved' 
+                            else 'danger' if history.new_status in ['rejected', 'cancelled', 'superseded']
+                            else 'warning' if history.new_status == 'need_info'
+                            else 'info' 
+                        }}">
+                            <div class="card-body py-2">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <strong>{{ history.action }}</strong>
+                                        <span class="badge bg-{{ 
+                                            'success' if history.new_status == 'approved' 
+                                            else 'danger' if history.new_status in ['rejected', 'cancelled', 'superseded']
+                                            else 'warning' if history.new_status == 'need_info'
+                                            else 'info' 
+                                        }} ms-2">
+                                            {{ history.get_new_status_display() }}
+                                        </span>
+                                    </div>
+                                    <small class="text-muted">{{ history.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                                </div>
+                                {% if history.operator %}
+                                <small class="text-muted">操作人：{{ history.operator.username }}</small>
+                                {% endif %}
+                                {% if history.remark %}
+                                <p class="mb-0 mt-1 text-muted"><small>备注：{{ history.remark }}</small></p>
+                                {% endif %}
+                                {% if history.old_status %}
+                                <p class="mb-0 text-muted"><small>状态变更：{{ history.get_old_status_display() }} → {{ history.get_new_status_display() }}</small></p>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if claim.status == 'need_info' and claim.admin_remark %}
+                <div class="mb-4">
+                    <h5>需要补充的信息</h5>
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <strong>管理员要求：</strong>{{ claim.admin_remark }}
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if claim.admin_remark and claim.status not in ['pending', 'reviewing', 'need_info'] %}
+                <div class="mb-4">
+                    <h5>审核备注</h5>
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <p class="card-text">{{ claim.admin_remark }}</p>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if claim.voucher %}
+                <div class="mb-4">
+                    <h5>领取凭证</h5>
+                    <div class="card bg-success text-white">
+                        <div class="card-body text-center">
+                            <h3 class="mb-2" style="letter-spacing: 5px;">{{ claim.voucher.voucher_code }}</h3>
+                            <p class="mb-0">有效期至：{{ claim.voucher.valid_until.strftime('%Y-%m-%d %H:%M') }}</p>
+                            <p class="mb-0">
+                                状态：
+                                {% if claim.voucher.is_valid() %}
+                                    <span class="badge bg-light text-success">有效</span>
+                                {% else %}
+                                    <span class="badge bg-light text-danger">{{ '已使用' if claim.voucher.status == 'used' else '已过期' }}</span>
+                                {% endif %}
+                            </p>
+                            {% if claim.voucher.used_at %}
+                            <p class="mb-0"><small>使用时间：{{ claim.voucher.used_at.strftime('%Y-%m-%d %H:%M') }}</small></p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if claim.can_review() %}
+                <form method="POST" action="{{ url_for('admin.review_claim', id=claim.id) }}">
+                    <div class="mb-3">
+                        <label for="admin_remark" class="form-label">
+                            审核备注 
+                            <span class="text-danger" id="remark-required" style="display: none;">*（拒绝/要求补充信息时必填）</span>
+                        </label>
+                        <textarea class="form-control" id="admin_remark" name="admin_remark" rows="3" placeholder="请输入审核备注..."></textarea>
+                        <div class="form-text">
+                            {% if claim.status == 'need_info' %}
+                            <span class="text-warning">当前状态为"需补充信息"，可查看申请人是否补充了信息后再决定</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('admin.list_claims') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回列表
+                        </a>
+                        
+                        {% if claim.status in ['pending', 'reviewing'] %}
+                        <button type="submit" name="action" value="request_info" class="btn btn-warning" onclick="return confirm('确定要求申请人补充信息吗？');">
+                            <i class="bi bi-question-circle"></i> 要求补充信息
+                        </button>
+                        {% endif %}
+                        
+                        <button type="submit" name="action" value="reject" class="btn btn-danger" onclick="validateReject(); return confirm('确定要拒绝此认领申请吗？');">
+                            <i class="bi bi-x-circle"></i> 拒绝
+                        </button>
+                        <button type="submit" name="action" value="approve" class="btn btn-success" onclick="return confirm('确定要批准此认领申请吗？\n\n批准后：\n1. 将生成领取凭证\n2. 物品状态将标记为已认领\n3. 其他相关申请将自动失效');">
+                            <i class="bi bi-check-circle"></i> 批准
+                        </button>
+                    </div>
+                </form>
+                {% else %}
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('admin.list_claims') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> 返回列表
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function validateReject() {
+    var remark = document.getElementById('admin_remark').value.trim();
+    if (!remark) {
+        alert('拒绝认领申请时必须填写拒绝原因！');
+        document.getElementById('admin_remark').focus();
+        return false;
+    }
+    return true;
+}
+
+document.querySelectorAll('button[name="action"]').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+        var action = this.value;
+        var remarkField = document.getElementById('admin_remark');
+        var remarkRequired = document.getElementById('remark-required');
+        
+        if (action === 'reject' || action === 'request_info') {
+            remarkRequired.style.display = 'inline';
+            remarkField.classList.add('border-danger');
+        } else {
+            remarkRequired.style.display = 'none';
+            remarkField.classList.remove('border-danger');
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}申请认领 - 校园失物招领系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0">申请认领</h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <h5 class="alert-heading">认领物品</h5>
+                    <p class="mb-0"><strong>{{ lost_item.title }}</strong></p>
+                    <small class="text-muted">
+                        <i class="bi bi-geo-alt"></i> {{ lost_item.lost_location }} | 
+                        <i class="bi bi-calendar"></i> {{ lost_item.lost_time.strftime('%Y-%m-%d %H:%M') }}
+                    </small>
+                </div>
+                
+                <form method="POST" action="{{ url_for('lost.claim_lost', id=lost_item.id) }}" id="claimForm">
+                    <div class="mb-3">
+                        <label for="description" class="form-label">认领说明 <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="description" name="description" rows="4" required placeholder="请详细描述您能证明该物品属于您的特征信息（如：物品的特殊标记、购买时间、使用习惯等）"></textarea>
+                        <div class="form-text"><strong class="text-danger">必填：</strong>请提供足够的信息以帮助管理员审核您的认领申请。信息越详细，审核越快通过。</div>
+                    </div>
+                    
+                    <div class="alert alert-warning">
+                        <h6 class="alert-heading"><i class="bi bi-exclamation-triangle"></i> 注意事项</h6>
+                        <ul class="mb-0 small">
+                            <li>认领申请提交后，管理员将在1-3个工作日内进行审核</li>
+                            <li>请确保提供的信息真实有效，虚假认领将承担相应责任</li>
+                            <li>审核通过后，系统将生成领取凭证，凭此凭证领取物品</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('lost.view_lost', id=lost_item.id) }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> 取消
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check"></i> 提交申请
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

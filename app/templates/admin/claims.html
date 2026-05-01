@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block title %}认领审核 - 管理后台{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>认领审核</h2>
+    <div class="btn-group">
+        <a href="{{ url_for('admin.list_claims', status='all') }}" class="btn btn-outline-primary {{ 'active' if current_status == 'all' else '' }}">全部</a>
+        <a href="{{ url_for('admin.list_claims', status='pending') }}" class="btn btn-outline-warning {{ 'active' if current_status == 'pending' else '' }}">待审核</a>
+        <a href="{{ url_for('admin.list_claims', status='approved') }}" class="btn btn-outline-success {{ 'active' if current_status == 'approved' else '' }}">已批准</a>
+        <a href="{{ url_for('admin.list_claims', status='rejected') }}" class="btn btn-outline-danger {{ 'active' if current_status == 'rejected' else '' }}">已拒绝</a>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        {% if claims.items %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>物品名称</th>
+                            <th>类型</th>
+                            <th>申请人</th>
+                            <th>申请时间</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for claim in claims.items %}
+                            <tr>
+                                <td>{{ claim.id }}</td>
+                                <td>
+                                    {% if claim.lost_item %}
+                                        <a href="{{ url_for('lost.view_lost', id=claim.lost_item_id) }}">{{ claim.lost_item.title }}</a>
+                                    {% elif claim.found_item %}
+                                        <a href="{{ url_for('found.view_found', id=claim.found_item_id) }}">{{ claim.found_item.title }}</a>
+                                    {% else %}
+                                        <span class="text-muted">已删除</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ '失物' if claim.claim_type == 'lost' else '招领' }}</td>
+                                <td>{{ claim.claimant.username }}</td>
+                                <td>{{ claim.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if claim.status == 'approved' else 'danger' if claim.status == 'rejected' else 'warning' }}">
+                                        {{ '已批准' if claim.status == 'approved' else '已拒绝' if claim.status == 'rejected' else '待审核' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('admin.review_claim', id=claim.id) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> 审核
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if claims.pages > 1 %}
+                <nav aria-label="Page navigation" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if claims.has_prev %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('admin.list_claims', status=current_status, page=claims.prev_num) }}">上一页</a>
+                            </li>
+                        {% endif %}
+                        
+                        {% for page_num in claims.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                            {% if page_num %}
+                                <li class="page-item {{ 'active' if page_num == claims.page else '' }}">
+                                    <a class="page-link" href="{{ url_for('admin.list_claims', status=current_status, page=page_num) }}">{{ page_num }}</a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">...</span>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if claims.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('admin.list_claims', status=current_status, page=claims.next_num) }}">下一页</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        {% else %}
+            <p class="text-center text-muted py-5">暂无认领申请</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
